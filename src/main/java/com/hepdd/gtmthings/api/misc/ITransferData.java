@@ -9,6 +9,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 
 import com.lowdragmc.lowdraglib.gui.widget.ComponentPanelWidget;
+import org.jetbrains.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -22,10 +23,13 @@ public interface ITransferData {
 
     long Throughput();
 
+    /** Returns the observed machine, or null once it has been collected. */
+    @Nullable
     MetaMachine machine();
 
     default Component getInfo() {
         MetaMachine machine = machine();
+        if (machine == null) return Component.empty();
         long eut = Throughput();
         String pos = machine.getPos().toShortString();
         return Component.translatable(machine.getBlockState().getBlock().getDescriptionId())
