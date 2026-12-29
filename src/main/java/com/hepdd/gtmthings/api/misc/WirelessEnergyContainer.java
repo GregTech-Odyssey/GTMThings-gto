@@ -11,6 +11,7 @@ import com.hepdd.gtmthings.utils.TeamUtil;
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.math.BigInteger;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -25,6 +26,15 @@ public class WirelessEnergyContainer {
 
     public static final WeakHashMap<MetaMachine, ITransferData> TRANSFER_DATA = new WeakHashMap<>();
     public static MinecraftServer server;
+
+    // The value must not retain its own weak map key.
+    private record ObservedTransfer(UUID UUID, long Throughput, WeakReference<MetaMachine> machineRef) implements ITransferData {
+
+        @Override
+        public @Nullable MetaMachine machine() {
+            return machineRef.get();
+        }
+    }
 
     public static WirelessEnergyContainer getOrCreateContainer(UUID uuid) {
         return WirelessEnergySavaedData.INSTANCE.containerMap.computeIfAbsent(TeamUtil.getTeamUUID(uuid), CREATOR);
@@ -64,7 +74,7 @@ public class WirelessEnergyContainer {
             energyStat.update(BigInteger.valueOf(change), server.getTickCount());
         }
         if (observed && machine != null) {
-            TRANSFER_DATA.put(machine, new BasicTransferData(uuid, change, machine));
+            TRANSFER_DATA.put(machine, new ObservedTransfer(uuid, change, new WeakReference<>(machine)));
         }
         return change;
     }
@@ -78,7 +88,7 @@ public class WirelessEnergyContainer {
             energyStat.update(BigInteger.valueOf(change).negate(), server.getTickCount());
         }
         if (observed && machine != null) {
-            TRANSFER_DATA.put(machine, new BasicTransferData(uuid, -change, machine));
+            TRANSFER_DATA.put(machine, new ObservedTransfer(uuid, -change, new WeakReference<>(machine)));
         }
         return change;
     }
